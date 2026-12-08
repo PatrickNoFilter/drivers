@@ -1,5 +1,6 @@
-# Printer and scanner drivers for OU Linux.
-# Every entry: name, vendor, bus, packages (Debian), optional flatpak, notes.
+# Drivers for OU Linux.
+# Every entry: name, vendor, bus, Debian packages, optional local debs,
+# optional flatpak and notes.
 
 [cups]
 name = "CUPS base"
@@ -56,3 +57,29 @@ vendor = "Generic"
 bus = "network"
 packages = ["cups", "cups-core-drivers"]
 notes = "No vendor driver needed for most modern network printers."
+
+[aic8800]
+name = "AIC8800 Wi-Fi/Bluetooth (PCIe/SDIO/USB)"
+vendor = "AIC"
+bus = "any"
+debs = [
+  "debs/aic8800-firmware_5.0+git20260123.5f7be68d-11_all.deb",
+  "debs/aic8800-pcie-dkms_5.0+git20260123.5f7be68d-11_all.deb",
+  "debs/aic8800-sdio-dkms_5.0+git20260123.5f7be68d-11_all.deb",
+  "debs/aic8800-usb-dkms_5.0+git20260123.5f7be68d-11_all.deb",
+]
+notes = "Out-of-tree DKMS driver for AIC8800 dongles/cards (~88 MB installed). Needs dkms and kernel headers."
+
+[rtl8812au]
+name = "Realtek RTL8812AU USB Wi-Fi"
+vendor = "Realtek"
+bus = "usb"
+packages = ["realtek-rtl88xxau-dkms"]
+notes = "Common 802.11ac USB dongles; package name varies by distro."
+
+[mt7601u]
+name = "MediaTek MT7601U USB Wi-Fi"
+vendor = "MediaTek"
+bus = "usb"
+packages = ["firmware-mediatek"]
+notes = "In-kernel driver; only the firmware is needed."
