@@ -1,0 +1,58 @@
+# Printer and scanner drivers for OU Linux.
+# Every entry: name, vendor, bus, packages (Debian), optional flatpak, notes.
+
+[cups]
+name = "CUPS base"
+vendor = "Generic"
+bus = "any"
+packages = ["cups", "cups-client", "cups-filters", "system-config-printer"]
+notes = "Printing service and the graphical 'Add printer' tool."
+
+[epson-l1250]
+name = "Epson L1250 Series"
+vendor = "Epson"
+bus = "usb"
+packages = ["printer-driver-escpr"]
+notes = "ESC/P-R inkjet driver. Scanner: flatpak net.epson.epsonscan2."
+
+[epson-l6190]
+name = "Epson L6190 Series"
+vendor = "Epson"
+bus = "network"
+packages = ["printer-driver-escpr"]
+notes = "Try driverless IPP first; ESC/P-R is the fallback. Scanner: net.epson.epsonscan2."
+
+[epson-scan2]
+name = "Epson Scan 2"
+vendor = "Epson"
+bus = "any"
+flatpak = "net.epson.epsonscan2"
+notes = "Scanner application for Epson all-in-ones."
+
+[hp]
+name = "HP printers"
+vendor = "HP"
+bus = "any"
+packages = ["hplip", "printer-driver-hpcups"]
+notes = "HP's full driver and toolbox."
+
+[brother]
+name = "Brother laser printers"
+vendor = "Brother"
+bus = "usb"
+packages = ["printer-driver-brlaser"]
+notes = "Open-source Brother laser driver; vendor .debs may be needed for inkjets."
+
+[canon]
+name = "Canon printers"
+vendor = "Canon"
+bus = "any"
+packages = ["printer-driver-cnorm"]
+notes = "Canon's open driver. Some models need Canon's own .deb packages."
+
+[generic-ipp]
+name = "Driverless IPP / AirPrint"
+vendor = "Generic"
+bus = "network"
+packages = ["cups", "cups-core-drivers"]
+notes = "No vendor driver needed for most modern network printers."
