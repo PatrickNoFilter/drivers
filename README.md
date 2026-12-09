@@ -49,6 +49,50 @@ flatpak install flathub net.epson.epsonscan2
 name, vendor, bus, Debian packages, optional local `.deb`s and/or a Flatpak.
 Add new hardware there - no script changes needed.
 
+## Troubleshooting
+
+### AIC8800 Wi-Fi dongle missing after a kernel update
+
+Symptom: the dongle is still on the USB bus (`lsusb` shows
+`a69c:8800 aicsemi AIC Wlan`) but there is no `wlan0` interface and
+NetworkManager shows no Wi-Fi device.
+
+Cause: the kernel was updated and DKMS could not rebuild the AIC8800 module
+because the kernel headers for the new kernel were not installed.
+
+Quick fix:
+
+```bash
+./fix-aic8800.sh
+```
+
+Or run the steps manually:
+
+```bash
+sudo apt install linux-headers-$(uname -r)
+sudo dkms autoinstall -k $(uname -r)
+sudo modprobe aic8800_fdrv
+sudo rfkill unblock wifi
+nmcli radio wifi on
+```
+
+Check the result:
+
+```bash
+dkms status                    # aic8800 ... installed for the running kernel
+ip -brief link                 # wlan0 should appear
+nmcli device status
+```
+
+If `dkms status` has no entry for the running kernel, the module was not
+rebuilt - check that `linux-headers-$(uname -r)` is installed.
+
+To prevent this on future kernel updates, install the headers meta package:
+
+```bash
+sudo apt install linux-headers-amd64
+```
+
 ## Notes
 
 - Most modern network printers work with **driverless IPP** (AirPrint) and
