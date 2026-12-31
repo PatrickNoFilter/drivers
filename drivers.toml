@@ -42,6 +42,13 @@ bus = "any"
 flatpak = "net.epson.epsonscan2"
 notes = "Scanner application for Epson all-in-ones."
 
+[escp-utility]
+name = "ESC/P Utility (Epson maintenance)"
+vendor = "Epson / akhmadqasim"
+bus = "usb"
+script = "install-escp-utility.sh"
+notes = "Nozzle check, head cleaning, status and approximate ink levels for Epson ESC/P-R USB printers (L1250/L6190). Built from source with Rust; installs the udev rule for USB status access. Generic profile is experimental on L1250/L6190."
+
 [hp]
 name = "HP printers"
 vendor = "HP"

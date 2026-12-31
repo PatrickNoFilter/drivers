@@ -128,6 +128,9 @@ for key in args:
     flatpak = item.get("flatpak")
     if flatpak:
         run(["flatpak", "install", "-y", "flathub", flatpak])
+    script = item.get("script")
+    if script:
+        run(["bash", os.path.abspath(script)])
     queue = configure_usb_printer(key, item)
     if queue and first_queue is None:
         first_queue = queue

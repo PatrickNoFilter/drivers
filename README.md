@@ -31,8 +31,36 @@ offline. They need `dkms` and matching kernel headers.
 ./install.sh cups                     # CUPS + printer UI
 ./install.sh epson-l1250              # ESC/P-R + configure USB queue
 ./install.sh epson-l6190              # ESC/P-R + USB (usblp) queue
+./install.sh escp-utility             # Epson maintenance GUI (nozzle check/cleaning/ink)
 ./install.sh aic8800                  # AIC8800 firmware + all DKMS variants
 ```
+
+## Epson maintenance (L1250 / L6190)
+
+`./install.sh escp-utility` (or `./install-escp-utility.sh`) builds and
+installs [ESC/P Utility](https://github.com/akhmadqasim/escp-utility), a
+desktop app with the Windows-driver-style Maintenance tab:
+
+- **Nozzle Check** (`NC 00`) - prints the check pattern
+- **Head Cleaning** (`CH 00`) - cleans the print head
+- **Status / ink levels** - read from the USB status channel (`/dev/usb/lpN`)
+
+It installs to `~/.local/bin/escp-utility` with a desktop entry
+(**ESC/P Utility**) and a udev rule (`/etc/udev/rules.d/70-escp-utility.rules`)
+so the active user can read the printer status. The build needs Rust >= 1.92;
+the installer uses rustup if the system `rustc` is older.
+
+Run it with the L1250 queue explicitly selected (two Epson queues exist):
+
+```bash
+escp-utility --utility --queue Epson_L1250
+```
+
+On the **Maintenance** tab: run Nozzle Check, then if segments are missing run
+Head Cleaning (up to ~3 times, checking ink levels). If normal cleaning is not
+enough, use Power Cleaning from the printer's LCD menu. The app uses Epson's
+generic ESC/P-R profile for the L1250/L6190 (experimental on those models);
+the status read and generic cleaning jobs were tested on the L1250.
 
 For Epson entries, `install.sh` also configures the CUPS queue: it finds the
 printer's `usb://` URI, applies the compatible ESC/P-R PPD, and (for the
@@ -79,7 +107,8 @@ flatpak install flathub net.epson.epsonscan2
 [drivers.toml](drivers.toml) is the machine-readable list. Each entry has a
 name, vendor, bus, Debian packages, optional local `.deb`s and/or a Flatpak.
 Printer entries may also have `ppd`, `queue`, `usb_match` and
-`ippusb_blacklist` so `install.sh` can configure the USB queue.
+`ippusb_blacklist` so `install.sh` can configure the USB queue; entries with
+`script` run a local installer script (used by `escp-utility`).
 
 ## Troubleshooting
 
