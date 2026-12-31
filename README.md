@@ -7,9 +7,13 @@ dongles - so hardware can be set up without hunting for vendor downloads.
 
 | Device | Connection | Driver |
 |---|---|---|
-| Epson L1250 Series | USB | `printer-driver-escpr` |
-| Epson L6190 Series | network / USB IPP | `printer-driver-escpr` or driverless IPP |
+| Epson L1250 Series | USB | `printer-driver-escpr` (ESC/P-R; ET-1810 Series PPD match) |
+| Epson L6190 Series | USB | `printer-driver-escpr` (ESC/P-R; L5290 Series PPD match + `usblp`) |
 | Epson Scan 2 (scanner) | Flatpak | `net.epson.epsonscan2` |
+
+Debian's `printer-driver-escpr` (1.7.17) does not ship exact PPDs for the
+L1250 or L6190. The installer matches them to the tested ESC/P-R sibling
+PPDs listed above (ET-1810 Series and L5290 Series).
 
 ## Wi-Fi dongles
 
@@ -24,17 +28,44 @@ offline. They need `dkms` and matching kernel headers.
 
 ```bash
 ./install.sh --list
-./install.sh cups                       # CUPS + printer UI + Epson ESC/P-R
-./install.sh epson-l1250                # one printer
-./install.sh aic8800                   # AIC8800 firmware + all DKMS variants
+./install.sh cups                     # CUPS + printer UI
+./install.sh epson-l1250              # ESC/P-R + configure USB queue
+./install.sh epson-l6190              # ESC/P-R + USB (usblp) queue
+./install.sh aic8800                  # AIC8800 firmware + all DKMS variants
 ```
+
+For Epson entries, `install.sh` also configures the CUPS queue: it finds the
+printer's `usb://` URI, applies the compatible ESC/P-R PPD, and (for the
+L6190) blacklists the model in `ipp-usb` so `usblp` exposes the USB interface.
+The first configured queue becomes the default destination.
 
 Manually:
 
 ```bash
-sudo apt install cups printer-driver-escpr system-config-printer
+sudo apt install cups cups-client cups-filters system-config-printer printer-driver-escpr
 sudo systemctl enable --now cups
-system-config-printer
+```
+
+For the L6190, keep `ipp-usb` from claiming the device so CUPS sees `usb://`:
+
+```bash
+sudo tee /etc/ipp-usb/quirks/ignore-epson-l6190.conf <<'EOF'
+[EPSON L6190 Series]
+  blacklist = true
+EOF
+sudo systemctl restart ipp-usb
+/usr/sbin/lpinfo -v | grep 'usb://'
+```
+
+Then add the queue with the URI reported by `lpinfo -v`:
+
+```bash
+sudo lpadmin -p Epson_L1250 -E \
+  -v "usb://EPSON/L1250%20Series?serial=..." \
+  -m "escpr:0/cups/model/epson-inkjet-printer-escpr/Epson-ET-1810_Series-epson-escpr-en.ppd"
+sudo lpadmin -p Epson_L6190 -E \
+  -v "usb://EPSON/L6190%20Series?serial=...&interface=1" \
+  -m "escpr:0/cups/model/epson-inkjet-printer-escpr/Epson-L5290_Series-epson-escpr-en.ppd"
 ```
 
 Scanner:
@@ -47,9 +78,31 @@ flatpak install flathub net.epson.epsonscan2
 
 [drivers.toml](drivers.toml) is the machine-readable list. Each entry has a
 name, vendor, bus, Debian packages, optional local `.deb`s and/or a Flatpak.
-Add new hardware there - no script changes needed.
+Printer entries may also have `ppd`, `queue`, `usb_match` and
+`ippusb_blacklist` so `install.sh` can configure the USB queue.
 
 ## Troubleshooting
+
+### Epson prints garbage or unreadable text over USB
+
+Cause: the queue was created with the driverless PWG-Raster PPD
+(`-m everywhere` / `-m driverless:...`). Those Epson models accept ESC/P-R
+over USB, not raw PWG-Raster, so they print control data as garbage and the
+job can stay stuck in "Processing page 1".
+
+Fix: use the ESC/P-R driver with the compatible PPD as shown above (or rerun
+`./install.sh epson-l1250` / `./install.sh epson-l6190`). Verify the queue is
+using ESC/P-R:
+
+```bash
+grep -E '^\*(ModelName|NickName|cupsFilter)' /etc/cups/ppd/Epson_L1250.ppd
+# cupsFilter should include: epson-escpr-wrapper
+lpstat -p -d
+```
+
+For the L6190, also confirm `lpinfo -v` shows `usb://EPSON/L6190...` rather
+than an `ipp://...(USB)` URI; if it shows IPP-over-USB, apply the `ipp-usb`
+blacklist quirk above and restart `ipp-usb`.
 
 ### AIC8800 Wi-Fi dongle missing after a kernel update
 
@@ -96,7 +149,8 @@ sudo apt install linux-headers-amd64
 ## Notes
 
 - Most modern network printers work with **driverless IPP** (AirPrint) and
-  need no vendor driver; CUPS finds them automatically.
+  need no vendor driver; CUPS finds them automatically. Prefer USB + ESC/P-R
+  for the Epson L1250/L6190 models above.
 - USB printers usually need a vendor PPD package: `printer-driver-escpr`
   (Epson), `hplip` (HP), `printer-driver-brlaser` (Brother), …
 - The printer/Wi-Fi stack is intentionally **not** in the base ISO; it installs

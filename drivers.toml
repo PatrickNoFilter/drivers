@@ -13,15 +13,27 @@ notes = "Printing service and the graphical 'Add printer' tool."
 name = "Epson L1250 Series"
 vendor = "Epson"
 bus = "usb"
-packages = ["printer-driver-escpr"]
-notes = "ESC/P-R inkjet driver. Scanner: flatpak net.epson.epsonscan2."
+packages = ["cups", "printer-driver-escpr"]
+queue = "Epson_L1250"
+usb_match = "L1250"
+# Debian's printer-driver-escpr 1.7.17 has no exact L1250 PPD. The ET-1810
+# Series is the tested ESC/P-R match and avoids the broken driverless
+# PWG-Raster path over USB.
+ppd = "Epson-ET-1810_Series-epson-escpr-en.ppd"
+notes = "ESC/P-R inkjet driver over USB. Print-only model (no scanner)."
 
 [epson-l6190]
 name = "Epson L6190 Series"
 vendor = "Epson"
-bus = "network"
-packages = ["printer-driver-escpr"]
-notes = "Try driverless IPP first; ESC/P-R is the fallback. Scanner: net.epson.epsonscan2."
+bus = "usb"
+packages = ["cups", "printer-driver-escpr"]
+queue = "Epson_L6190"
+usb_match = "L6190"
+# No exact L6190 PPD in escpr 1.7.17; L5290 Series is the tested ESC/P-R match.
+ppd = "Epson-L5290_Series-epson-escpr-en.ppd"
+# Stop ipp-usb from claiming the printer so usblp exposes usb:// to CUPS.
+ippusb_blacklist = "EPSON L6190 Series"
+notes = "ESC/P-R inkjet driver over USB. Scanner: net.epson.epsonscan2."
 
 [epson-scan2]
 name = "Epson Scan 2"
